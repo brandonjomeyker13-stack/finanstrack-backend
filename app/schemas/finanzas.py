@@ -3,7 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Frecuencia = Literal["mensual", "quincenal", "catorcenal"]
+FrecuenciaNueva = Literal["mensual", "quincenal", "por_dias"]
+Frecuencia = Literal["mensual", "quincenal", "catorcenal", "por_dias"]
 Categoria = Literal["obligatorio", "deuda_extra", "variable", "gustos", "colchon"]
 Situacion = Literal["lo_espero", "ya_llego", "me_queda"]
 OrigenExtra = Literal["ingreso_extra", "ahorro", "prestamo", "desconocido"]
@@ -11,14 +12,15 @@ TipoDeuda = Literal["cuotas", "pago_unico"]
 
 
 class OnboardingIn(BaseModel):
-    frecuencia: Frecuencia
+    frecuencia: FrecuenciaNueva
     dia_de_corte: int = Field(ge=1, le=31)
     segundo_dia_de_corte: int | None = Field(default=None, ge=1, le=31)
     ancla_de_pago: date | None = None
-    monto_pago: int = Field(gt=0, le=999_999_999_999)
+    monto_pago: int = Field(default=0, ge=0, le=999_999_999_999)
     nombre_pago: str = Field(default="Mi pago", min_length=1, max_length=80)
     situacion: Situacion
     me_queda: int | None = Field(default=None, ge=0, le=999_999_999_999)
+    entrado_hoy: int = Field(default=0, ge=0, le=999_999_999_999)
     colchon_inicial: int = Field(default=0, ge=0, le=999_999_999_999)
     nombre: str | None = Field(default=None, max_length=80)
 
@@ -28,7 +30,7 @@ class PerfilIn(BaseModel):
     dia_de_corte: int = Field(ge=1, le=31)
     segundo_dia_de_corte: int | None = Field(default=None, ge=1, le=31)
     ancla_de_pago: date | None = None
-    monto_pago: int = Field(gt=0, le=999_999_999_999)
+    monto_pago: int = Field(ge=0, le=999_999_999_999)
     nombre_pago: str = Field(min_length=1, max_length=80)
     pct_obligatorio: int = Field(ge=0, le=100)
     pct_deuda_extra: int = Field(ge=0, le=100)

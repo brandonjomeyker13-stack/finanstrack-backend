@@ -16,7 +16,11 @@ from app.core.exceptions import ValidationError
 MENSUAL = "mensual"
 QUINCENAL = "quincenal"
 CATORCENAL = "catorcenal"
-FRECUENCIAS = (MENSUAL, QUINCENAL, CATORCENAL)
+# Sin sueldo fijo: el periodo cierra cada semana (día 7) o cada mes (día 1).
+POR_DIAS = "por_dias"
+DIA_SEMANA = 7
+DIA_MES = 1
+FRECUENCIAS = (MENSUAL, QUINCENAL, CATORCENAL, POR_DIAS)
 
 MINIMO_ENTRE_QUINCENAS = 10
 MAXIMO_ENTRE_QUINCENAS = 20
@@ -59,8 +63,10 @@ class ReglasPago:
 
     def __post_init__(self) -> None:
         if self.frecuencia not in FRECUENCIAS:
-            raise ValidationError("Elige cada mes, cada quincena o cada 14 días.")
+            raise ValidationError("Elige cada mes, cada quincena o por días.")
         _validar_dia(self.dia_de_corte)
+        if self.frecuencia == POR_DIAS and self.dia_de_corte not in (DIA_MES, DIA_SEMANA):
+            raise ValidationError("El periodo por días cierra cada semana o cada mes.")
         if self.frecuencia == QUINCENAL:
             segundo = self.segundo_dia_de_corte
             if segundo is None:
@@ -97,6 +103,8 @@ class ReglasPago:
     def dias_de_corte(self) -> tuple[int, ...]:
         if self.frecuencia == CATORCENAL:
             return ()
+        if self.frecuencia == POR_DIAS:
+            return (DIA_MES,) if self.dia_de_corte == DIA_MES else (DIA_SEMANA,)
         if self.frecuencia == QUINCENAL:
             return tuple(sorted({self.dia_de_corte, self.segundo_dia_de_corte or 0}))
         return (self.dia_de_corte,)
@@ -108,6 +116,7 @@ class Ciclo:
     fin: date
     dias_de_corte: tuple[int, ...] = ()
     ancla: date | None = None
+    ritmo: str = ""
 
     @property
     def es_catorcena(self) -> bool:
@@ -152,6 +161,8 @@ class Ciclo:
         return ciclo_que_contiene(self.fin + timedelta(days=1), self._reglas_minimas())
 
     def _reglas_minimas(self) -> ReglasPago:
+        if self.ritmo == "semana":
+            return ReglasPago(frecuencia=POR_DIAS, dia_de_corte=DIA_SEMANA)
         if self.es_catorcena:
             return ReglasPago(
                 frecuencia=CATORCENAL,
@@ -171,6 +182,10 @@ class Ciclo:
 def ciclo_que_contiene(fecha: date, reglas: ReglasPago) -> Ciclo:
     if reglas.frecuencia == CATORCENAL:
         return _catorcena(fecha, reglas.ancla_de_pago or fecha)
+    if reglas.frecuencia == POR_DIAS and reglas.dia_de_corte == DIA_SEMANA:
+        return _semana(fecha)
+    if reglas.frecuencia == POR_DIAS:
+        return _por_cortes(fecha, (DIA_MES,))
     return _por_cortes(fecha, reglas.dias_de_corte)
 
 
@@ -194,6 +209,17 @@ def _por_cortes(fecha: date, dias: tuple[int, ...]) -> Ciclo:
         inicio=inicio,
         fin=siguiente - timedelta(days=1),
         dias_de_corte=tuple(sorted(dias)),
+    )
+
+
+def _semana(fecha: date) -> Ciclo:
+    """Lunes a domingo. No depende de un sueldo ni de un día de pago."""
+    lunes = fecha - timedelta(days=fecha.weekday())
+    return Ciclo(
+        inicio=lunes,
+        fin=lunes + timedelta(days=6),
+        dias_de_corte=(DIA_SEMANA,),
+        ritmo="semana",
     )
 
 

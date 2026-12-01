@@ -1,6 +1,9 @@
-from datetime import date
+from datetime import date, timedelta
 
-from app.domain.ciclo import CATORCENAL, MENSUAL, QUINCENAL, ReglasPago, ciclo_que_contiene
+import pytest
+
+from app.core.exceptions import ValidationError
+from app.domain.ciclo import CATORCENAL, MENSUAL, POR_DIAS, QUINCENAL, ReglasPago, ciclo_que_contiene
 
 
 def test_el_corte_31_en_febrero_es_el_ultimo_dia():
@@ -34,6 +37,33 @@ def test_catorcena_anclada_a_un_sabado():
     assert ciclo.duracion_en_dias == 14
     assert ciclo.anterior.fin == date(2026, 1, 16)
     assert ciclo.siguiente.inicio == date(2026, 1, 31)
+
+
+def test_por_dias_la_semana_va_de_lunes_a_domingo():
+    reglas = ReglasPago(frecuencia=POR_DIAS, dia_de_corte=7)
+    hoy = date(2026, 12, 1)
+    ciclo = ciclo_que_contiene(hoy, reglas)
+    assert ciclo.inicio.weekday() == 0
+    assert ciclo.fin.weekday() == 6
+    assert ciclo.duracion_en_dias == 7
+    assert ciclo.contiene(hoy)
+    assert ciclo.siguiente.inicio == ciclo.fin + timedelta(days=1)
+    assert ciclo.anterior.fin == ciclo.inicio - timedelta(days=1)
+    assert ciclo.es_periodo_corto
+
+
+def test_por_dias_el_mes_va_del_primero_al_ultimo():
+    reglas = ReglasPago(frecuencia=POR_DIAS, dia_de_corte=1)
+    ciclo = ciclo_que_contiene(date(2026, 2, 10), reglas)
+    assert ciclo.inicio == date(2026, 2, 1)
+    assert ciclo.fin == date(2026, 2, 28)
+    assert not ciclo.es_periodo_corto
+    assert ciclo.siguiente.inicio == date(2026, 3, 1)
+
+
+def test_por_dias_no_acepta_un_dia_de_sueldo():
+    with pytest.raises(ValidationError):
+        ReglasPago(frecuencia=POR_DIAS, dia_de_corte=15)
 
 
 def test_el_31_pesa_en_la_quincena_donde_cae_el_dia():

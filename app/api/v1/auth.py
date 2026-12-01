@@ -22,8 +22,8 @@ def login(datos: LoginIn, db: Session = Depends(get_db)):
 
 @router.post("/google", response_model=TokenOut)
 def google(datos: GoogleIn, db: Session = Depends(get_db)):
-    """Entra con Google. Si el correo no tiene cuenta, la crea."""
-    return auth_service.entrar_con_google(db, datos.credential)
+    """Entra con Google si la cuenta ya existe. Solo el registro puede crearla."""
+    return auth_service.entrar_con_google(db, datos.credential, datos.crear)
 
 
 @router.post("/refresh", response_model=TokenOut)

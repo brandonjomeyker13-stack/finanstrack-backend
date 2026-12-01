@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from app.domain.bolsas import BOLSAS, COLCHON, GASTABLES, OBLIGATORIO, ORDEN_APARTAR, ORDEN_RECORTE
-from app.domain.ciclo import Ciclo, ReglasPago
+from app.domain.ciclo import POR_DIAS, Ciclo, ReglasPago
 from app.domain.dinero import por_dia, recortar, repartir
 
 ESPERANDO_PAGO = "esperando_pago"
@@ -146,6 +146,13 @@ class Presupuesto:
 
     @property
     def frase(self) -> str:
+        if self.reglas.frecuencia == POR_DIAS:
+            if self.estado == ESPERANDO_PAGO:
+                return "Anota lo que te entró y armamos las bolsas."
+            if self.estado == CON_LO_QUE_QUEDA:
+                return "En este periodo todavía no anotaste un ingreso. Estás usando lo que ya tenías."
+            if self.estado == NO_ALCANZA:
+                return "Lo que te ha entrado no alcanza para las cuotas y las cuentas fijas."
         return FRASES[self.estado]
 
 

@@ -211,6 +211,8 @@ def _cerrar_anteriores(db: Session, usuario_id: str, perfil: Perfil, ciclo, prof
 
 
 def _asegurar_pago_fijo(db: Session, usuario_id: str, perfil: Perfil, ciclo) -> None:
+    if perfil.frecuencia == "por_dias":
+        return
     if perfil.omitir_pago_ciclo == ciclo.inicio:
         return
     pagos = [i for i in repo.ingresos_entre(db, usuario_id, ciclo.inicio, ciclo.fin) if i.es_pago_fijo]

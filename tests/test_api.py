@@ -216,6 +216,30 @@ def test_google_sin_configurar(cliente, monkeypatch):
     assert "GOOGLE_CLIENT_ID" in respuesta.json()["detail"]
 
 
+def test_google_en_entrar_no_crea_la_cuenta(cliente, monkeypatch):
+    _google(
+        monkeypatch,
+        {
+            "sub": "google-123",
+            "email": "ana.google@gmail.com",
+            "email_verified": True,
+            "name": "Ana Google",
+        },
+    )
+    respuesta = cliente.post(
+        "/api/v1/auth/google",
+        json={"credential": "token-google-de-prueba-largo"},
+    )
+    assert respuesta.status_code == 404, respuesta.text
+    assert "No existe" in respuesta.json()["detail"]
+    con_clave = cliente.post(
+        "/api/v1/auth/login",
+        json={"email": "ana.google@gmail.com", "password": "secreto123"},
+    )
+    assert con_clave.status_code == 401
+    assert "incorrectos" in con_clave.json()["detail"]
+
+
 def test_google_crea_la_cuenta_y_vuelve_a_entrar(cliente, monkeypatch):
     _google(
         monkeypatch,
@@ -228,7 +252,7 @@ def test_google_crea_la_cuenta_y_vuelve_a_entrar(cliente, monkeypatch):
     )
     creada = cliente.post(
         "/api/v1/auth/google",
-        json={"credential": "token-google-de-prueba-largo"},
+        json={"credential": "token-google-de-prueba-largo", "crear": True},
     )
     assert creada.status_code == 200, creada.text
     usuario = creada.json()["usuario"]
@@ -424,3 +448,81 @@ def test_borrar_la_cuenta_no_deja_entrar(cliente):
         ).status_code
         == 401
     )
+
+
+def test_por_dias_reparte_lo_anotado_y_no_inventa_sueldo(cliente):
+    headers = _entrar(cliente, email="dias@example.com")
+    alta = cliente.post(
+        "/api/v1/onboarding",
+        json={
+            "frecuencia": "por_dias",
+            "dia_de_corte": 1,
+            "monto_pago": 0,
+            "nombre_pago": "Lo que entra",
+            "situacion": "lo_espero",
+            "entrado_hoy": 200_000,
+        },
+        headers=headers,
+    )
+    assert alta.status_code == 201, alta.text
+    foto = cliente.get("/api/v1/presupuesto", headers=headers).json()
+    assert foto["pago_fijo"] is None
+    assert foto["monto_pago"] == 0
+    assert foto["ingreso_confirmado"] == 200_000
+    assert foto["colchon"]["saldo"] == 20_000
+    assert foto["disponible_para_gastar"] == 180_000
+    assert foto["estado"] == "en_orden"
+
+    extra = cliente.post(
+        "/api/v1/ingresos",
+        json={"monto": 50_000, "descripcion": "Ayer", "confirmado": True},
+        headers=headers,
+    )
+    assert extra.status_code == 201, extra.text
+    despues = cliente.get("/api/v1/presupuesto", headers=headers).json()
+    assert despues["ingreso_confirmado"] == 250_000
+    assert despues["colchon"]["saldo"] == 25_000
+    assert despues["disponible_para_gastar"] == 225_000
+    assert despues["pago_fijo"] is None
+
+
+def test_por_dias_sin_anotar_no_arma_bolsas(cliente):
+    headers = _entrar(cliente, email="vacio@example.com")
+    _empezar(
+        cliente,
+        headers,
+        frecuencia="por_dias",
+        dia_de_corte=7,
+        monto_pago=0,
+        nombre_pago="Lo que entra",
+        situacion="lo_espero",
+    )
+    foto = cliente.get("/api/v1/presupuesto", headers=headers).json()
+    assert foto["pago_fijo"] is None
+    assert foto["ingreso_confirmado"] == 0
+    assert foto["disponible_para_gastar"] == 0
+    assert foto["estado"] == "esperando_pago"
+    assert "Anota lo que te entró" in foto["frase"]
+
+
+def test_el_sueldo_mensual_sigue_igual_si_otro_cobra_por_dias(cliente):
+    dias = _entrar(cliente, email="oficio@example.com")
+    _empezar(
+        cliente,
+        dias,
+        frecuencia="por_dias",
+        dia_de_corte=1,
+        monto_pago=0,
+        situacion="lo_espero",
+        entrado_hoy=80_000,
+    )
+    fijo = _entrar(cliente, email="fijo@example.com")
+    _empezar(cliente, fijo)
+    sueldo = cliente.get("/api/v1/presupuesto", headers=fijo).json()
+    assert sueldo["disponible_para_gastar"] == 2_250_000
+    assert sueldo["pago_fijo"]["confirmado"] is True
+    assert sueldo["pago_fijo"]["monto"] == 2_500_000
+    assert sueldo["ciclo"]["frecuencia"] == "mensual"
+    oficio = cliente.get("/api/v1/presupuesto", headers=dias).json()
+    assert oficio["ingreso_confirmado"] == 80_000
+    assert oficio["pago_fijo"] is None

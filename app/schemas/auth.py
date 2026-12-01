@@ -18,6 +18,7 @@ class RefreshIn(BaseModel):
 
 class GoogleIn(BaseModel):
     credential: str = Field(min_length=20)
+    crear: bool = False
 
 
 class BorrarCuentaIn(BaseModel):

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core import google_id
 from app.core.config import settings
-from app.core.exceptions import ConflictError, UnauthorizedError, ValidationError
+from app.core.exceptions import ConflictError, NotFoundError, UnauthorizedError, ValidationError
 from app.core.security import (
     create_access_token,
     generate_refresh_token,
@@ -69,7 +69,7 @@ def _nombre_de_google(datos: dict, email: str) -> str:
     return (nombre or "Tu cuenta")[:80]
 
 
-def entrar_con_google(db: Session, credential: str) -> TokenOut:
+def entrar_con_google(db: Session, credential: str, crear: bool = False) -> TokenOut:
     client_id = settings.GOOGLE_CLIENT_ID.strip()
     if not client_id:
         raise ValidationError(
@@ -86,6 +86,10 @@ def entrar_con_google(db: Session, credential: str) -> TokenOut:
 
     usuario = repo.usuario_por_email(db, email)
     if usuario is None:
+        if not crear:
+            raise NotFoundError(
+                "No existe una cuenta con ese correo. Créala o entra con tu correo."
+            )
         usuario = Usuario(
             email=email,
             nombre=_nombre_de_google(datos, email),
