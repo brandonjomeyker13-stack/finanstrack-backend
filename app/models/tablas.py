@@ -34,6 +34,8 @@ class Usuario(Base, TimestampMixin):
     # Identificador estable de Google. Vacío si la cuenta se creó con contraseña
     # y todavía no se ha abierto con Google.
     google_sub: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
+    # Falso si entró con Google y todavía no eligió su propia contraseña.
+    clave_propia: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
 class Perfil(Base, TimestampMixin):

@@ -259,6 +259,7 @@ def test_google_crea_la_cuenta_y_vuelve_a_entrar(cliente, monkeypatch):
     assert usuario["email"] == "ana.google@gmail.com"
     assert usuario["nombre"] == "Ana Google"
     assert usuario["onboarding_completo"] is False
+    assert usuario["clave_propia"] is False
 
     otra = cliente.post(
         "/api/v1/auth/google",
@@ -267,12 +268,27 @@ def test_google_crea_la_cuenta_y_vuelve_a_entrar(cliente, monkeypatch):
     assert otra.status_code == 200
     assert otra.json()["usuario"]["id"] == usuario["id"]
 
+    sin_clave = cliente.post(
+        "/api/v1/auth/login",
+        json={"email": "ana.google@gmail.com", "password": "secreto123"},
+    )
+    assert sin_clave.status_code == 401
+    assert "Google" in sin_clave.json()["detail"]
+
+    headers = {"Authorization": f"Bearer {creada.json()['access_token']}"}
+    puesta = cliente.post(
+        "/api/v1/auth/clave",
+        json={"nombre": "Ana", "password": "secreto123"},
+        headers=headers,
+    )
+    assert puesta.status_code == 200, puesta.text
+    assert puesta.json()["clave_propia"] is True
+    assert puesta.json()["nombre"] == "Ana"
     con_clave = cliente.post(
         "/api/v1/auth/login",
         json={"email": "ana.google@gmail.com", "password": "secreto123"},
     )
-    assert con_clave.status_code == 401
-    assert "Google" in con_clave.json()["detail"]
+    assert con_clave.status_code == 200
 
 
 def test_google_enlaza_una_cuenta_que_ya_tenia_contrasena(cliente, monkeypatch):

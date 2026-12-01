@@ -21,6 +21,11 @@ class GoogleIn(BaseModel):
     crear: bool = False
 
 
+class ClaveIn(BaseModel):
+    nombre: str = Field(min_length=1, max_length=80)
+    password: str = Field(min_length=8, max_length=72)
+
+
 class BorrarCuentaIn(BaseModel):
     confirmacion: str = Field(min_length=1, max_length=20)
 
@@ -30,6 +35,7 @@ class UsuarioOut(BaseModel):
     nombre: str
     email: EmailStr
     onboarding_completo: bool
+    clave_propia: bool = True
 
 
 class TokenOut(BaseModel):

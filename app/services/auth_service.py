@@ -15,7 +15,7 @@ from app.core.security import (
 )
 from app.models import Usuario
 from app.repositories import consultas as repo
-from app.schemas.auth import LoginIn, RegistroIn, TokenOut, UsuarioOut
+from app.schemas.auth import ClaveIn, LoginIn, RegistroIn, TokenOut, UsuarioOut
 
 
 def _vista(db: Session, usuario: Usuario) -> UsuarioOut:
@@ -25,6 +25,7 @@ def _vista(db: Session, usuario: Usuario) -> UsuarioOut:
         nombre=usuario.nombre,
         email=usuario.email,
         onboarding_completo=perfil is not None,
+        clave_propia=usuario.clave_propia,
     )
 
 
@@ -57,6 +58,8 @@ def entrar(db: Session, datos: LoginIn) -> TokenOut:
     email = datos.email.lower().strip()
     usuario = repo.usuario_por_email(db, email)
     if usuario is None or not verify_password(datos.password, usuario.password_hash):
+        if usuario is not None and usuario.google_sub and not usuario.clave_propia:
+            raise UnauthorizedError("Esta cuenta entra con Google. La contraseña se elige ya adentro.")
         if usuario is not None and usuario.google_sub:
             raise UnauthorizedError("La contraseña no coincide. Esta cuenta entra con Google.")
         raise UnauthorizedError("Correo o contraseña incorrectos.")
@@ -96,6 +99,7 @@ def entrar_con_google(db: Session, credential: str, crear: bool = False) -> Toke
             # Nadie inicia con contraseña: es un hash de un secreto que no se guarda.
             password_hash=hash_password(secrets.token_urlsafe(48)),
             google_sub=sub,
+            clave_propia=False,
         )
         db.add(usuario)
         db.flush()
@@ -131,6 +135,16 @@ def cerrar(db: Session, crudo: str) -> None:
     guardado = repo.refresh_por_hash(db, hash_token(crudo))
     if guardado is not None:
         guardado.revocado = True
+
+
+def definir_clave(db: Session, usuario: Usuario, datos: ClaveIn) -> UsuarioOut:
+    if usuario.clave_propia:
+        raise ConflictError("Ya elegiste una contraseña.")
+    usuario.nombre = datos.nombre.strip()
+    usuario.password_hash = hash_password(datos.password)
+    usuario.clave_propia = True
+    db.flush()
+    return _vista(db, usuario)
 
 
 def yo(db: Session, usuario: Usuario) -> UsuarioOut:

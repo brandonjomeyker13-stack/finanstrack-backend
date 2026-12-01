@@ -4,7 +4,16 @@ from sqlalchemy.orm import Session
 from app.api.deps import usuario_actual
 from app.db.session import get_db
 from app.models import Usuario
-from app.schemas.auth import BorrarCuentaIn, GoogleIn, LoginIn, RefreshIn, RegistroIn, TokenOut, UsuarioOut
+from app.schemas.auth import (
+    BorrarCuentaIn,
+    ClaveIn,
+    GoogleIn,
+    LoginIn,
+    RefreshIn,
+    RegistroIn,
+    TokenOut,
+    UsuarioOut,
+)
 from app.services import auth_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -35,6 +44,16 @@ def refresh(datos: RefreshIn, db: Session = Depends(get_db)):
 def cerrar(datos: RefreshIn, db: Session = Depends(get_db)):
     auth_service.cerrar(db, datos.refresh_token)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/clave", response_model=UsuarioOut)
+def clave(
+    datos: ClaveIn,
+    usuario: Usuario = Depends(usuario_actual),
+    db: Session = Depends(get_db),
+):
+    """Nombre y contraseña, con la sesión ya abierta."""
+    return auth_service.definir_clave(db, usuario, datos)
 
 
 @router.get("/yo", response_model=UsuarioOut)
