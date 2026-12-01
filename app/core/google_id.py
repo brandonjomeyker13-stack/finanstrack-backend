@@ -8,7 +8,7 @@ from functools import lru_cache
 
 import jwt
 from jwt import PyJWKClient
-from jwt.exceptions import PyJWTError
+from jwt.exceptions import ExpiredSignatureError, InvalidAudienceError, PyJWKClientError, PyJWTError
 
 from app.core.exceptions import UnauthorizedError
 
@@ -29,7 +29,16 @@ def verificar_id_token(token: str, client_id: str) -> dict:
             algorithms=["RS256"],
             audience=client_id,
             issuer=["accounts.google.com", "https://accounts.google.com"],
+            leeway=30,
         )
+    except InvalidAudienceError:
+        raise UnauthorizedError(
+            "El Client ID del servidor no es el mismo del botón de Google."
+        ) from None
+    except ExpiredSignatureError:
+        raise UnauthorizedError("La sesión de Google venció. Vuelve a pulsar el botón.") from None
+    except PyJWKClientError:
+        raise UnauthorizedError("No pude confirmar la cuenta de Google.") from None
     except PyJWTError:
         raise UnauthorizedError("Google no reconoció esa sesión.") from None
     except Exception:
