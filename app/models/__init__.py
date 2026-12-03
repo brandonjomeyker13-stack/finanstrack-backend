@@ -1,9 +1,11 @@
 from app.models.tablas import (
+    Cartera,
     CuentaFija,
     Deuda,
     Gasto,
     Ingreso,
     Meta,
+    MovimientoCartera,
     MovimientoFondo,
     Perfil,
     RefreshToken,
@@ -12,11 +14,13 @@ from app.models.tablas import (
 )
 
 __all__ = [
+    "Cartera",
     "CuentaFija",
     "Deuda",
     "Gasto",
     "Ingreso",
     "Meta",
+    "MovimientoCartera",
     "MovimientoFondo",
     "Perfil",
     "RefreshToken",

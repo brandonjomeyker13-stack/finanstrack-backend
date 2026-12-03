@@ -156,6 +156,7 @@ class IngresoIn(BaseModel):
 class IngresoPatch(BaseModel):
     monto: int | None = Field(default=None, gt=0, le=999_999_999_999)
     descripcion: str | None = Field(default=None, min_length=1, max_length=80)
+    fecha: date | None = None
     confirmado: bool | None = None
 
 
@@ -343,3 +344,48 @@ class InformeOut(BaseModel):
     diferencia_gasto: int | None
     frase: str
     consejos: list[str]
+
+
+class CarteraIn(BaseModel):
+    nombre: str = Field(min_length=1, max_length=80)
+    saldo_inicial: int = Field(default=0, ge=0, le=999_999_999_999)
+
+
+class CarteraPatch(BaseModel):
+    nombre: str | None = Field(default=None, min_length=1, max_length=80)
+    saldo_inicial: int | None = Field(default=None, ge=0, le=999_999_999_999)
+
+
+class MovimientoCarteraIn(BaseModel):
+    tipo: Literal["entrada", "salida", "transferencia"]
+    monto: int = Field(gt=0, le=999_999_999_999)
+    fecha: date
+    descripcion: str = Field(min_length=1, max_length=80)
+    cartera_id: str
+    destino_id: str | None = None
+
+
+class MovimientoCarteraPatch(BaseModel):
+    tipo: Literal["entrada", "salida", "transferencia"] | None = None
+    monto: int | None = Field(default=None, gt=0, le=999_999_999_999)
+    fecha: date | None = None
+    descripcion: str | None = Field(default=None, min_length=1, max_length=80)
+    cartera_id: str | None = None
+    destino_id: str | None = None
+
+
+class CarteraOut(BaseModel):
+    id: str
+    nombre: str
+    saldo_inicial: int
+    saldo: int
+
+
+class MovimientoCarteraOut(BaseModel):
+    id: str
+    cartera_id: str
+    destino_id: str | None
+    tipo: str
+    monto: int
+    descripcion: str
+    fecha: date

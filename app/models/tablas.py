@@ -171,6 +171,30 @@ class SaldoApertura(Base, TimestampMixin):
     origen: Mapped[str] = mapped_column(String(20))
 
 
+class Cartera(Base, TimestampMixin):
+    """Dónde está la plata: Nequi, efectivo, Bancolombia. No mueve las bolsas."""
+
+    __tablename__ = "carteras"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_id)
+    usuario_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    nombre: Mapped[str] = mapped_column(String(80))
+    saldo_inicial: Mapped[int] = mapped_column(BigInteger, default=0)
+
+
+class MovimientoCartera(Base, TimestampMixin):
+    __tablename__ = "movimientos_cartera"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_id)
+    usuario_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    cartera_id: Mapped[str] = mapped_column(ForeignKey("carteras.id", ondelete="CASCADE"), index=True)
+    destino_id: Mapped[str | None] = mapped_column(ForeignKey("carteras.id", ondelete="CASCADE"), nullable=True)
+    tipo: Mapped[str] = mapped_column(String(15))
+    monto: Mapped[int] = mapped_column(BigInteger)
+    fecha: Mapped[date] = mapped_column(Date, index=True)
+    descripcion: Mapped[str] = mapped_column(String(80))
+
+
 class RefreshToken(Base):
     __tablename__ = "refresh_tokens"
 

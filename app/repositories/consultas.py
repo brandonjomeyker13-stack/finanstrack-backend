@@ -6,11 +6,13 @@ from sqlalchemy import case, delete, func, select
 from sqlalchemy.orm import Session
 
 from app.models import (
+    Cartera,
     CuentaFija,
     Deuda,
     Gasto,
     Ingreso,
     Meta,
+    MovimientoCartera,
     MovimientoFondo,
     Perfil,
     RefreshToken,
@@ -217,6 +219,8 @@ def borrar_cuenta(db: Session, usuario_id: str) -> None:
     colchón apunta a un gasto. Primero se sueltan esas puntas.
     """
     for modelo in (
+        MovimientoCartera,
+        Cartera,
         MovimientoFondo,
         Gasto,
         Ingreso,

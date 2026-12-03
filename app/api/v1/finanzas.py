@@ -30,10 +30,17 @@ from app.schemas.finanzas import (
     PerfilIn,
     PerfilOut,
     PresupuestoOut,
+    CarteraIn,
+    CarteraOut,
+    CarteraPatch,
     InformeOut,
+    MovimientoCarteraIn,
+    MovimientoCarteraOut,
+    MovimientoCarteraPatch,
     SaldoIn,
 )
 from app.services import (
+    cartera_service,
     colchon_service,
     cuenta_service,
     deuda_service,
@@ -253,4 +260,54 @@ def editar_meta(meta_id: str, datos: MetaPatch, ctx=Depends(_db_usuario)):
 def archivar_meta(meta_id: str, ctx=Depends(_db_usuario)):
     db, usuario = ctx
     meta_service.archivar(db, usuario, meta_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/carteras", response_model=list[CarteraOut])
+def carteras(ctx=Depends(_db_usuario)):
+    db, usuario = ctx
+    return cartera_service.listar(db, usuario)
+
+
+@router.post("/carteras", response_model=CarteraOut, status_code=status.HTTP_201_CREATED)
+def crear_cartera(datos: CarteraIn, ctx=Depends(_db_usuario)):
+    db, usuario = ctx
+    return cartera_service.crear(db, usuario, datos)
+
+
+@router.get("/carteras/movimientos", response_model=list[MovimientoCarteraOut])
+def movimientos_cartera(ctx=Depends(_db_usuario)):
+    db, usuario = ctx
+    return cartera_service.listar_movimientos(db, usuario)
+
+
+@router.post("/carteras/movimientos", response_model=MovimientoCarteraOut, status_code=status.HTTP_201_CREATED)
+def anotar_cartera(datos: MovimientoCarteraIn, ctx=Depends(_db_usuario)):
+    db, usuario = ctx
+    return cartera_service.anotar(db, usuario, datos)
+
+
+@router.patch("/carteras/movimientos/{movimiento_id}", response_model=MovimientoCarteraOut)
+def corregir_cartera(movimiento_id: str, datos: MovimientoCarteraPatch, ctx=Depends(_db_usuario)):
+    db, usuario = ctx
+    return cartera_service.corregir(db, usuario, movimiento_id, datos)
+
+
+@router.delete("/carteras/movimientos/{movimiento_id}", status_code=status.HTTP_204_NO_CONTENT)
+def borrar_movimiento_cartera(movimiento_id: str, ctx=Depends(_db_usuario)):
+    db, usuario = ctx
+    cartera_service.borrar_movimiento(db, usuario, movimiento_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.patch("/carteras/{cartera_id}", response_model=CarteraOut)
+def actualizar_cartera(cartera_id: str, datos: CarteraPatch, ctx=Depends(_db_usuario)):
+    db, usuario = ctx
+    return cartera_service.actualizar(db, usuario, cartera_id, datos)
+
+
+@router.delete("/carteras/{cartera_id}", status_code=status.HTTP_204_NO_CONTENT)
+def borrar_cartera(cartera_id: str, ctx=Depends(_db_usuario)):
+    db, usuario = ctx
+    cartera_service.eliminar(db, usuario, cartera_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

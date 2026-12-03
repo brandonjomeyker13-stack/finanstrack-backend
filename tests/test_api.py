@@ -542,3 +542,54 @@ def test_el_sueldo_mensual_sigue_igual_si_otro_cobra_por_dias(cliente):
     oficio = cliente.get("/api/v1/presupuesto", headers=dias).json()
     assert oficio["ingreso_confirmado"] == 80_000
     assert oficio["pago_fijo"] is None
+
+
+def test_una_cartera_anota_transfiere_y_no_mueve_las_bolsas(cliente):
+    headers = _entrar(cliente, email="cartera@example.com")
+    _empezar(cliente, headers)
+    antes = cliente.get("/api/v1/presupuesto", headers=headers).json()
+    nequi = cliente.post(
+        "/api/v1/carteras",
+        json={"nombre": "Nequi", "saldo_inicial": 100_000},
+        headers=headers,
+    )
+    assert nequi.status_code == 201, nequi.text
+    efectivo = cliente.post("/api/v1/carteras", json={"nombre": "Efectivo", "saldo_inicial": 0}, headers=headers)
+    assert efectivo.status_code == 201, efectivo.text
+    nequi_id = nequi.json()["id"]
+    efectivo_id = efectivo.json()["id"]
+    hoy = antes["ciclo"]["inicio"]
+    transferencia = cliente.post(
+        "/api/v1/carteras/movimientos",
+        json={
+            "tipo": "transferencia",
+            "monto": 30_000,
+            "fecha": hoy,
+            "descripcion": "Saqué de Nequi",
+            "cartera_id": nequi_id,
+            "destino_id": efectivo_id,
+        },
+        headers=headers,
+    )
+    assert transferencia.status_code == 201, transferencia.text
+    lista = cliente.get("/api/v1/carteras", headers=headers).json()
+    saldos = {fila["nombre"]: fila["saldo"] for fila in lista}
+    assert saldos["Nequi"] == 70_000
+    assert saldos["Efectivo"] == 30_000
+    assert sum(saldos.values()) == 100_000
+    conflicto = cliente.delete(f"/api/v1/carteras/{nequi_id}", headers=headers)
+    assert conflicto.status_code == 409
+    movimiento_id = transferencia.json()["id"]
+    corregida = cliente.patch(
+        f"/api/v1/carteras/movimientos/{movimiento_id}",
+        json={"monto": 10_000},
+        headers=headers,
+    )
+    assert corregida.status_code == 200, corregida.text
+    borrada = cliente.delete(f"/api/v1/carteras/movimientos/{movimiento_id}", headers=headers)
+    assert borrada.status_code == 204
+    ocupada = cliente.delete(f"/api/v1/carteras/{efectivo_id}", headers=headers)
+    assert ocupada.status_code == 204
+    despues = cliente.get("/api/v1/presupuesto", headers=headers).json()
+    assert despues["disponible_para_gastar"] == antes["disponible_para_gastar"] == 2_250_000
+    assert despues["colchon"]["saldo"] == 250_000

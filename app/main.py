@@ -7,6 +7,7 @@ from sqlalchemy import text
 
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.core.limite import rechazo as limite_rechazo
 from app.core.exceptions import (
     AppError,
     ConflictError,
@@ -26,6 +27,14 @@ app = FastAPI(
     docs_url="/docs" if not settings.is_production else None,
     redoc_url="/redoc" if not settings.is_production else None,
 )
+
+@app.middleware("http")
+async def limitar_ritmo(request: Request, call_next):
+    parado = limite_rechazo(request)
+    if parado is not None:
+        return parado
+    return await call_next(request)
+
 
 app.add_middleware(
     CORSMiddleware,

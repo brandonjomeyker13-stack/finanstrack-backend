@@ -62,6 +62,10 @@ def actualizar(db: Session, usuario: Usuario, ingreso_id: str, datos: IngresoPat
         fila.monto = datos.monto
     if datos.descripcion is not None:
         fila.descripcion = datos.descripcion.strip()
+    if datos.fecha is not None:
+        if datos.fecha > hoy_usuario():
+            raise ValidationError("Ese día todavía no llega.")
+        fila.fecha = datos.fecha
     if datos.confirmado is not None:
         fila.estado = "confirmado" if datos.confirmado else "esperado"
     db.flush()
