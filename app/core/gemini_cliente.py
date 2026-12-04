@@ -13,10 +13,11 @@ Devuelve SOLO un JSON, sin markdown, con estas claves:
 intencion, monto, descripcion, categoria, fecha, cartera, destino, tipo, meta, aporte, mes.
 intencion es una de: gasto, ingreso, cartera, resumen, pregunta, no_entendi, fuera.
 categoria, si es gasto, es una de: obligatorio, deuda_extra, variable, gustos, colchon.
-  obligatorio = cuentas fijas (arriendo, luz, internet).
-  deuda_extra = cuota o abono de una deuda.
-  variable = comida, mercado, transporte, el día a día.
-  gustos = salidas, ropa, cine.
+  variable = gasto necesario del día a día (almuerzo, comida, mercado, bus, transporte). No es un gusto.
+  variable también si el recibo cambia: luz, agua, gas, internet. Eso es un gasto variable, no el arriendo.
+  gustos = cine, ropa, bar, salidas, antojos. Nunca comida del día.
+  obligatorio = solo lo fijo: arriendo o administración.
+  deuda_extra = cuota o abono de una deuda o tarjeta.
   colchon = guardar en el colchón.
 tipo, si es cartera, es entrada, salida o transferencia.
 monto y aporte son enteros en pesos, sin puntos ni centavos. null si no hay número.

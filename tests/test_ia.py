@@ -139,6 +139,45 @@ def test_lo_que_no_es_plata_recibe_el_aviso_fijo(cliente, monkeypatch):
     assert foto["disponible_para_gastar"] == 2_250_000
 
 
+def test_el_almuerzo_es_necesario_aunque_el_modelo_diga_gusto(cliente, monkeypatch):
+    headers = _entrar(cliente)
+    _empezar(cliente, headers)
+    monkeypatch.setattr(
+        "app.services.ia_service.gemini_cliente.entender_texto",
+        lambda texto, hechos: {
+            "intencion": "gasto",
+            "monto": 12_000,
+            "descripcion": "Almuerzo",
+            "categoria": "gustos",
+        },
+    )
+    respuesta = cliente.post("/api/v1/ia/texto", json={"texto": "me gaste 12 en almuerzo"}, headers=headers)
+    assert respuesta.status_code == 200, respuesta.text
+    cuerpo = respuesta.json()
+    assert cuerpo["gasto"]["categoria"] == "variable"
+    assert "gasto necesario" in cuerpo["frase"]
+    assert "No es un gusto" in cuerpo["frase"]
+
+
+def test_la_luz_va_a_gastos_variables(cliente, monkeypatch):
+    headers = _entrar(cliente)
+    _empezar(cliente, headers)
+    monkeypatch.setattr(
+        "app.services.ia_service.gemini_cliente.entender_texto",
+        lambda texto, hechos: {
+            "intencion": "gasto",
+            "monto": 80_000,
+            "descripcion": "Luz",
+            "categoria": "obligatorio",
+        },
+    )
+    respuesta = cliente.post("/api/v1/ia/texto", json={"texto": "pague la luz"}, headers=headers)
+    assert respuesta.status_code == 200, respuesta.text
+    cuerpo = respuesta.json()
+    assert cuerpo["gasto"]["categoria"] == "variable"
+    assert "gastos variables" in cuerpo["frase"]
+
+
 def test_sin_clave_avisa_y_no_llama(cliente, monkeypatch):
     headers = _entrar(cliente)
     _empezar(cliente, headers)

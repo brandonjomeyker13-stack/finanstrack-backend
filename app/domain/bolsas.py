@@ -18,7 +18,7 @@ ORDEN_APARTAR = (GUSTOS, DEUDA_EXTRA, VARIABLE, OBLIGATORIO)
 NOMBRES = {
     OBLIGATORIO: "Cuentas",
     DEUDA_EXTRA: "Deudas",
-    VARIABLE: "Día a día",
+    VARIABLE: "Necesario",
     GUSTOS: "Gustos",
     COLCHON: "Colchón",
 }
@@ -26,7 +26,7 @@ NOMBRES = {
 DETALLES = {
     OBLIGATORIO: "Arriendo, servicios y la cuota de este periodo",
     DEUDA_EXTRA: "Abonos de más, para salir antes",
-    VARIABLE: "Mercado, transporte, lo que cambia",
+    VARIABLE: "Comida, transporte y recibos que cambian, como la luz. No es un gusto",
     GUSTOS: "Lo que te das, sin culpa hasta aquí",
     COLCHON: "No se gasta. Se guarda para un golpe",
 }

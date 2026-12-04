@@ -8,21 +8,13 @@ from sqlalchemy.orm import Session
 from app.core import gemini_cliente
 from app.core.exceptions import ValidationError
 from app.core.fechas import hoy as hoy_usuario
-from app.domain.bolsas import BOLSAS
+from app.domain.bolsas import BOLSAS, NOMBRES
+from app.domain.clasificar import clasificar, etiqueta
 from app.domain.dinero import pesos
 from app.domain.impacto import proyectar
 from app.models import Usuario
 from app.schemas.finanzas import GastoIn, IngresoIn, MovimientoCarteraIn
 from app.services import cartera_service, gasto_service, meta_service, presupuesto_service
-
-_CATEGORIAS = {
-    "obligatorio": "Cuentas",
-    "deuda_extra": "Deudas",
-    "variable": "Día a día",
-    "gustos": "Gustos",
-    "colchon": "Colchón",
-}
-
 
 def _entera(valor) -> int | None:
     if valor is None or valor is False:
@@ -98,7 +90,7 @@ def frase_resumen(gastos, mes: str | None) -> str:
     dia, monto_dia = max(por_dia.items(), key=lambda par: par[1])
     return (
         f"En {elegido} gastaste {pesos(total)}. "
-        f"Lo que más pesa es {_CATEGORIAS.get(categoria, categoria)}, {pesos(monto_cat)}. "
+        f"Lo que más pesa es {NOMBRES.get(categoria, categoria)}, {pesos(monto_cat)}. "
         f"El día {dia} fue el más alto, {pesos(monto_dia)}."
     )
 
@@ -116,6 +108,12 @@ def frase_meta(nombre: str, restante: int, aporte: int, disponible: int, por_dia
     )
 
 
+def _frase_gasto(descripcion: str, monto: int, categoria: str, impacto: str) -> str:
+    nombre = etiqueta(categoria, descripcion)
+    distinto = " No es un gusto." if nombre == "gasto necesario" else ""
+    return f"{descripcion}, {pesos(monto)} en {nombre}.{distinto} {impacto} No se guarda hasta que confirmes."
+
+
 def proponer(db: Session, usuario: Usuario, crudo: dict):
     from app.schemas.ia import IaOut
 
@@ -127,6 +125,9 @@ def proponer(db: Session, usuario: Usuario, crudo: dict):
     monto = _entera(crudo.get("monto"))
     descripcion = str(crudo.get("descripcion") or "").strip()[:80]
     categoria = crudo.get("categoria") if crudo.get("categoria") in BOLSAS else "variable"
+    sugerida = clasificar(descripcion)
+    if sugerida:
+        categoria = sugerida
     dia = _fecha(crudo.get("fecha"))
 
     if intencion == "fuera":
@@ -203,7 +204,7 @@ def proponer(db: Session, usuario: Usuario, crudo: dict):
         visto = proyectar(presupuesto_service.preparar(db, usuario), monto, categoria)
         return IaOut(
             intencion="gasto",
-            frase=f"{descripcion}, {pesos(monto)} en {_CATEGORIAS[categoria]}. {visto.frase} No se guarda hasta que confirmes.",
+            frase=_frase_gasto(descripcion, monto, categoria, visto.frase),
             se_puede_guardar=True,
             nivel=visto.nivel,
             gasto=GastoIn(monto=monto, descripcion=descripcion, categoria=categoria, fecha=dia),
