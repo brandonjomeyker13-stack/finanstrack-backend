@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     # Vacío: la API arranca igual y el botón avisa que falta configurarlo.
     GOOGLE_CLIENT_ID: str = ""
 
+    # Clave de la API de Gemini (Google AI Studio o Cloud Console).
+    # Vacía: la app arranca y Nomi avisa que falta.
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origen.strip() for origen in self.CORS_ORIGINS.split(",") if origen.strip()]

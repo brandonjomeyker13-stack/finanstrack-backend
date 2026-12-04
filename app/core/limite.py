@@ -39,8 +39,16 @@ def rechazo(request: Request) -> JSONResponse | None:
     ruta = request.url.path
     if request.method == "OPTIONS" or ruta in ("/health", "/listo", "/"):
         return None
-    cupo = 20 if ruta in _AUTH else 180
-    if permitir(f"{_ip(request)}:{ruta if cupo == 20 else 'api'}", cupo):
+    if ruta.startswith("/api/v1/ia"):
+        cupo = 12
+        cubo = "ia"
+    elif ruta in _AUTH:
+        cupo = 20
+        cubo = ruta
+    else:
+        cupo = 180
+        cubo = "api"
+    if permitir(f"{_ip(request)}:{cubo}", cupo):
         return None
     return JSONResponse(
         status_code=429,

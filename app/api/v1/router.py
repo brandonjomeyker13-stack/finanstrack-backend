@@ -1,7 +1,8 @@
 from fastapi import APIRouter
 
-from app.api.v1 import auth, finanzas
+from app.api.v1 import auth, finanzas, ia
 
 api_router = APIRouter()
 api_router.include_router(auth.router)
 api_router.include_router(finanzas.router)
+api_router.include_router(ia.router)
