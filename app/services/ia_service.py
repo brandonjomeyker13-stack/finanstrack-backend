@@ -129,6 +129,13 @@ def proponer(db: Session, usuario: Usuario, crudo: dict):
     categoria = crudo.get("categoria") if crudo.get("categoria") in BOLSAS else "variable"
     dia = _fecha(crudo.get("fecha"))
 
+    if intencion == "fuera":
+        return IaOut(
+            intencion="respuesta",
+            frase="Solo te ayudo con tus finanzas: gastos, ingresos, carteras y cómo va el mes.",
+            se_puede_guardar=False,
+        )
+
     if intencion == "resumen":
         return IaOut(intencion="respuesta", frase=frase_resumen(gastos, crudo.get("mes")), se_puede_guardar=False)
 

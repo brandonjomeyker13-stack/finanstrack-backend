@@ -37,6 +37,7 @@ from app.schemas.finanzas import (
     MovimientoCarteraIn,
     MovimientoCarteraOut,
     MovimientoCarteraPatch,
+    ReporteOut,
     SaldoIn,
 )
 from app.services import (
@@ -50,6 +51,7 @@ from app.services import (
     meta_service,
     perfil_service,
     presupuesto_service,
+    reporte_service,
 )
 
 router = APIRouter(tags=["finanzas"])
@@ -137,6 +139,12 @@ def borrar_ingreso(ingreso_id: str, ctx=Depends(_db_usuario)):
     db, usuario = ctx
     ingreso_service.eliminar(db, usuario, ingreso_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/reporte", response_model=ReporteOut)
+def reporte(mes: str, ctx=Depends(_db_usuario)):
+    db, usuario = ctx
+    return reporte_service.armar(db, usuario, mes)
 
 
 @router.get("/gastos", response_model=list[GastoOut])

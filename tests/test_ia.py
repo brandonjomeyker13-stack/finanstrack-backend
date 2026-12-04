@@ -123,6 +123,22 @@ def test_el_audio_se_queda_en_propuesta(cliente, monkeypatch):
     assert movimientos == []
 
 
+def test_lo_que_no_es_plata_recibe_el_aviso_fijo(cliente, monkeypatch):
+    headers = _entrar(cliente)
+    _empezar(cliente, headers)
+    monkeypatch.setattr(
+        "app.services.ia_service.gemini_cliente.entender_texto",
+        lambda texto, hechos: {"intencion": "fuera"},
+    )
+    respuesta = cliente.post("/api/v1/ia/texto", json={"texto": "cuentame un chiste"}, headers=headers)
+    assert respuesta.status_code == 200, respuesta.text
+    cuerpo = respuesta.json()
+    assert cuerpo["se_puede_guardar"] is False
+    assert cuerpo["frase"] == "Solo te ayudo con tus finanzas: gastos, ingresos, carteras y cómo va el mes."
+    foto = cliente.get("/api/v1/presupuesto", headers=headers).json()
+    assert foto["disponible_para_gastar"] == 2_250_000
+
+
 def test_sin_clave_avisa_y_no_llama(cliente, monkeypatch):
     headers = _entrar(cliente)
     _empezar(cliente, headers)

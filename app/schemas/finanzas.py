@@ -381,6 +381,25 @@ class CarteraOut(BaseModel):
     saldo: int
 
 
+class LineaReporte(BaseModel):
+    nombre: str
+    monto: int
+
+
+class ReporteOut(BaseModel):
+    mes: str
+    titulo: str
+    ganado: int
+    gastado: int
+    diferencia: int
+    dia_mayor: int | None
+    monto_dia: int
+    categoria_mayor: str | None
+    monto_categoria: int
+    categorias: list[LineaReporte]
+    consejos: list[str]
+
+
 class MovimientoCarteraOut(BaseModel):
     id: str
     cartera_id: str
