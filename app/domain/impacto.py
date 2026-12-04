@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.domain.bolsas import COLCHON
+from app.domain.ciclo import POR_DIAS
 from app.domain.dinero import pesos, por_dia
 from app.domain.motor import Presupuesto
 
@@ -32,11 +33,21 @@ class Impacto:
     por_dia_despues: int
     cubierto_por_colchon: int
     faltante_tras_colchon: int
+    sin_tope_diario: bool = False
 
     @property
     def frase(self) -> str:
         if self.categoria == COLCHON and self.faltante_tras_colchon <= 0:
             return f"Sale del colchón. Quedarían {pesos(self.bolsa_despues)} guardados."
+        if self.sin_tope_diario:
+            if self.nivel == CABE:
+                return f"Cabe. Te quedarían {pesos(self.total_despues)}."
+            if self.nivel == ROMPE_BOLSA:
+                return (
+                    "Se sale de su bolsa, pero todavía te alcanza. "
+                    f"Te quedarían {pesos(self.total_despues)}."
+                )
+            return "Esto pasa de lo que tienes. Puedes anotarlo igual si cuentas de dónde sale."
         if self.nivel == CABE:
             return f"Cabe. Te quedarían {pesos(self.por_dia_despues)} por día."
         if self.nivel == ROMPE_BOLSA:
@@ -89,6 +100,7 @@ def proyectar(presupuesto: Presupuesto, monto: int, categoria: str) -> Impacto:
             por_dia_despues=por_dia(total_despues, dias),
             cubierto_por_colchon=cubierto,
             faltante_tras_colchon=faltante,
+            sin_tope_diario=presupuesto.reglas.frecuencia == POR_DIAS,
         )
 
     bolsa_antes = presupuesto.disponible.get(categoria, 0)
@@ -117,4 +129,5 @@ def proyectar(presupuesto: Presupuesto, monto: int, categoria: str) -> Impacto:
         por_dia_despues=por_dia(total_despues, dias),
         cubierto_por_colchon=0,
         faltante_tras_colchon=0,
+        sin_tope_diario=presupuesto.reglas.frecuencia == POR_DIAS,
     )

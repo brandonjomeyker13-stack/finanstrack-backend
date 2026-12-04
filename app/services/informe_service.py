@@ -70,6 +70,10 @@ def ver(db: Session, usuario: Usuario) -> InformeOut:
         actual=actual,
         anterior=anterior,
         diferencia_gasto=diferencia,
-        frase=frase_periodos(actual.gastado, gastado_anterior),
+        frase=frase_periodos(
+            actual.gastado,
+            gastado_anterior,
+            por_dias=foto.reglas.frecuencia == "por_dias",
+        ),
         consejos=consejos(foto, avisos, gastado_anterior),
     )

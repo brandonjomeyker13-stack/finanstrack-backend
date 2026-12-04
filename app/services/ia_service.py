@@ -95,7 +95,7 @@ def frase_resumen(gastos, mes: str | None) -> str:
     )
 
 
-def frase_meta(nombre: str, restante: int, aporte: int, disponible: int, por_dia: int) -> str:
+def frase_meta(nombre: str, restante: int, aporte: int, disponible: int, por_dia: int, por_dias: bool = False) -> str:
     if aporte <= 0:
         ciclos = "sin un aporte por periodo"
     else:
@@ -103,7 +103,9 @@ def frase_meta(nombre: str, restante: int, aporte: int, disponible: int, por_dia
         ciclos = f"{veces} periodos apartando {pesos(aporte)}"
     return (
         f"Para {nombre} faltan {pesos(restante)}. {ciclos}. "
-        f"Hoy te quedan {pesos(disponible)} y puedes gastar {pesos(por_dia)}. "
+        f"Hoy te quedan {pesos(disponible)}"
+        + ("" if por_dias else f" y puedes gastar {pesos(por_dia)}")
+        + ". "
         "Apartar no mueve la plata: solo dice si cabe."
     )
 
@@ -147,15 +149,26 @@ def proponer(db: Session, usuario: Usuario, crudo: dict):
             return IaOut(
                 intencion="respuesta",
                 frase=(
-                    f"Hoy puedes gastar {pesos(foto.por_dia)}. "
-                    f"En total te quedan {pesos(foto.disponible_para_gastar)}."
+                    f"Te quedan {pesos(foto.disponible_para_gastar)}."
+                    if foto.ciclo.frecuencia == "por_dias"
+                    else (
+                        f"Hoy puedes gastar {pesos(foto.por_dia)}. "
+                        f"En total te quedan {pesos(foto.disponible_para_gastar)}."
+                    )
                 ),
                 se_puede_guardar=False,
             )
         aporte = _entera(crudo.get("aporte")) or meta.aporte_por_ciclo
         return IaOut(
             intencion="respuesta",
-            frase=frase_meta(meta.nombre, meta.restante, aporte, foto.disponible_para_gastar, foto.por_dia),
+            frase=frase_meta(
+                meta.nombre,
+                meta.restante,
+                aporte,
+                foto.disponible_para_gastar,
+                foto.por_dia,
+                por_dias=foto.ciclo.frecuencia == "por_dias",
+            ),
             se_puede_guardar=False,
         )
 

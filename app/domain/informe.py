@@ -113,8 +113,10 @@ def gastado_de(foto: Presupuesto) -> int:
     return sum(foto.gastado.get(bolsa, 0) for bolsa in GASTABLES)
 
 
-def frase_periodos(gastado_actual: int, gastado_anterior: int | None) -> str:
+def frase_periodos(gastado_actual: int, gastado_anterior: int | None, por_dias: bool = False) -> str:
     if gastado_anterior is None:
+        if por_dias:
+            return "Anota lo que te entra. Lo que no gastes se queda."
         return "Este es tu primer periodo. La comparación aparece cuando cierre."
     diferencia = gastado_actual - gastado_anterior
     if diferencia == 0:

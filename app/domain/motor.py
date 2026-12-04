@@ -150,7 +150,7 @@ class Presupuesto:
             if self.estado == ESPERANDO_PAGO:
                 return "Anota lo que te entró y armamos las bolsas."
             if self.estado == CON_LO_QUE_QUEDA:
-                return "En este periodo todavía no anotaste un ingreso. Estás usando lo que ya tenías."
+                return "Todavía no anotaste un ingreso. Estás usando lo que ya tenías."
             if self.estado == NO_ALCANZA:
                 return "Lo que te ha entrado no alcanza para las cuotas y las cuentas fijas."
         return FRASES[self.estado]

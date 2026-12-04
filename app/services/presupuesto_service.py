@@ -343,6 +343,7 @@ def impacto(db: Session, usuario: Usuario, datos: ImpactoIn) -> ImpactoOut:
         por_dia_despues=visto.por_dia_despues,
         cubierto_por_colchon=visto.cubierto_por_colchon,
         faltante_tras_colchon=visto.faltante_tras_colchon,
+        sin_tope_diario=visto.sin_tope_diario,
         frase=visto.frase,
     )
 

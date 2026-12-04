@@ -139,6 +139,7 @@ class ImpactoOut(BaseModel):
     por_dia_despues: int
     cubierto_por_colchon: int
     faltante_tras_colchon: int
+    sin_tope_diario: bool = False
     frase: str
 
 
